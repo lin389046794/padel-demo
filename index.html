@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Padel Court — Lightweight HTML5 Padel Mini-Game</title>
+  <link rel="stylesheet" href="./style.css?v=9" />
+</head>
+<body>
+  <div id="game-shell" class="game-shell">
+    <!-- Top Compact Scoreboard & Controls -->
+    <header class="hud-bar" aria-label="Scoreboard">
+      <div class="hud-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span id="brand-label" class="brand-label">PADEL COURT</span>
+      </div>
+
+      <div id="scoreboard-match" class="scoreboard" aria-live="polite">
+        <div class="score-side score-player">
+          <span class="side-name">YOU</span>
+          <span id="games-player" class="side-games" title="Games won">0</span>
+          <span id="pts-player" class="side-pts">0</span>
+        </div>
+        <div class="score-center">
+          <span id="mode-badge" class="mode-badge">GOLDEN PT</span>
+          <span id="serve-indicator" class="serve-indicator">SERVE</span>
+        </div>
+        <div class="score-side score-ai">
+          <span id="pts-ai" class="side-pts">0</span>
+          <span id="games-ai" class="side-games" title="Games won">0</span>
+          <span class="side-name">CPU</span>
+        </div>
+      </div>
+
+      <div id="scoreboard-rally" class="scoreboard scoreboard-rally hidden" aria-live="polite">
+        <div class="rally-stat">
+          <span class="rally-label">RALLY</span>
+          <span id="rally-count" class="rally-val">0</span>
+        </div>
+        <div class="rally-divider"></div>
+        <div class="rally-stat">
+          <span class="rally-label">SCORE</span>
+          <span id="rally-score" class="rally-val accent">0</span>
+        </div>
+        <div class="rally-divider"></div>
+        <div class="rally-stat">
+          <span class="rally-label">BEST</span>
+          <span id="rally-best" class="rally-val gold">0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="btn-menu" class="icon-btn" type="button" title="Menu / Restart" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Court Canvas -->
+    <main class="stage-wrap">
+      <canvas id="padel-canvas"></canvas>
+
+      <!-- Subtle On-Court Legend Pill (Glass vs Wire Mesh) -->
+      <div class="wall-legend" aria-hidden="true">
+        <span class="legend-item"><i class="swatch swatch-glass"></i>Glass (Clean Rebound)</span>
+        <span class="legend-item"><i class="swatch swatch-mesh"></i>Wire Mesh (Deadens / Deflects)</span>
+      </div>
+
+      <!-- Contextual Action Prompt Banner (e.g. Underarm Serve) -->
+      <div id="action-hint" class="action-hint hidden">
+        Click / Space to Underarm Serve
+      </div>
+
+      <!-- Start Overlay -->
+      <section id="overlay-start" class="overlay-card" aria-label="Start Game">
+        <div class="badge-pill">HTML5 INSTANT-PLAY PROTOTYPE</div>
+        <h1 class="hero-title">PADEL <span>COURT</span></h1>
+        <p class="hero-sub">
+          Authentic enclosed-court physics — clean <strong>glass rebounds</strong>, unpredictable <strong>wire mesh</strong> deflections, underarm bounce serves, lobs &amp; smashes.
+        </p>
+
+        <div class="mode-picker" role="group" aria-label="Game Mode">
+          <button id="mode-match-btn" class="mode-option active" type="button" data-mode="match">
+            <strong>Quick Match</strong>
+            <span>15–30–40 · First to 2 Games</span>
+          </button>
+          <button id="mode-rally-btn" class="mode-option" type="button" data-mode="rally">
+            <strong>Rally Chase</strong>
+            <span>Endless Streak · Glass Bonus</span>
+          </button>
+        </div>
+
+        <div class="option-row">
+          <label class="toggle-chip" for="chk-golden">
+            <input id="chk-golden" type="checkbox" checked />
+            <span>Golden Point at 40–40</span>
+          </label>
+          <div class="diff-pills" role="group" aria-label="AI Difficulty">
+            <button type="button" class="diff-btn" data-diff="casual">Casual</button>
+            <button type="button" class="diff-btn active" data-diff="club">Club</button>
+            <button type="button" class="diff-btn" data-diff="pro">Pro</button>
+          </div>
+        </div>
+
+        <button id="btn-play" class="primary-cta" type="button">
+          PLAY NOW
+        </button>
+
+        <div id="start-best-bar" class="start-best-bar hidden"></div>
+
+        <div class="controls-strip">
+          <span><kbd>Move Mouse</kbd> Move Player</span>
+          <span><kbd>Left-Click</kbd> / <kbd>Space</kbd> Swing &amp; Serve</span>
+          <span><kbd>Right-Click</kbd> / <kbd>Shift</kbd> Lob</span>
+        </div>
+      </section>
+
+      <!-- Match / Rally End Overlay -->
+      <section id="overlay-end" class="overlay-card hidden" aria-label="Match Result">
+        <div class="end-badges">
+          <div id="end-kicker" class="badge-pill">MATCH COMPLETE</div>
+          <div id="end-new-best" class="badge-pill badge-gold hidden">NEW PERSONAL BEST!</div>
+        </div>
+        <h2 id="end-title" class="hero-title">YOU WIN!</h2>
+        <div id="end-rank" class="rank-pill">Glass Wall Tactician</div>
+        <p id="end-subtitle" class="hero-sub">2 – 0 · Clean padel win.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-num" id="stat-winners">0</span>
+            <span class="stat-lbl">Winners</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" id="stat-glass">0</span>
+            <span class="stat-lbl">Glass Returns</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" id="stat-longest">0</span>
+            <span class="stat-lbl">Longest Rally</span>
+          </div>
+        </div>
+
+        <div class="end-actions">
+          <button id="btn-rematch" class="primary-cta" type="button">PLAY AGAIN</button>
+          <div class="end-sub-actions">
+            <button id="btn-share" class="secondary-cta share-cta" type="button">Share Result</button>
+            <button id="btn-back-menu" class="secondary-cta" type="button">Change Mode</button>
+          </div>
+        </div>
+
+        <div id="brand-cta-footer" class="brand-cta-footer hidden">
+          <span id="brand-cta-prompt" class="brand-cta-prompt"></span>
+          <a id="brand-cta-link" class="brand-cta-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Action Bar (Always Touch-Friendly on Mobile; Helpful Controls on Desktop) -->
+    <footer class="controls-bar" aria-label="Player Controls">
+      <div class="desktop-tip">
+        <span><kbd>Move Mouse</kbd> Move</span>
+        <span><kbd>Left-Click</kbd> Swing</span>
+        <span><kbd>Right-Click</kbd> Lob</span>
+        <span><kbd>Space</kbd> Auto-Assist Swing</span>
+      </div>
+      <div class="touch-buttons">
+        <button id="btn-lob" class="ctrl-btn ctrl-lob" type="button">
+          <span class="ctrl-title">LOB</span>
+          <span class="ctrl-sub">High Over Net</span>
+        </button>
+        <button id="btn-swing" class="ctrl-btn ctrl-swing" type="button">
+          <span class="ctrl-title">SWING</span>
+          <span class="ctrl-sub">Drive / Smash / Serve</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./js/brand-config.js?v=9"></script>
+  <script src="./js/audio.js?v=9"></script>
+  <script src="./js/padel-rules.js?v=9"></script>
+  <script src="./js/game.js?v=9"></script>
+</body>
+</html>
